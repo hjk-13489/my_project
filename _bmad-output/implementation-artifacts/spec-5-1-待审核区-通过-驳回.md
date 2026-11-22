@@ -100,6 +100,8 @@ context:
 
 > 2026-11-22 Step 4 审查：团队配置禁用 Blind Hunter 与 Verification Gap Reviewer，仅激活 Edge Case Hunter（与当前会话同模型能力、同步运行）。Edge Case Hunter 返回空发现列表；无 finding 需裁决，无 patch / defer / intent_gap / bad_spec，无 loopback，`review_loop_iteration` 保持 0。主代理已独立读取 `e405756bb3027e33554785996106c1ace5a9f70e..工作树` 的统一 diff 并复验任务、AC 与矩阵覆盖。
 
+> 2026-11-22 再次 code-review（基线 `e405756..0ac132c`，11 文件 / +785 −7）：激活 Edge Case Hunter（返回空 → 记入 failed_layers，审查可能不完整）与 Acceptance Auditor。Auditor 提出 2 条 finding，triage 后全部驳回：①「状态三处不一致（frontmatter `done` / sprint-status `review` / 注释称 in-progress）」——文档元数据瑕疵，修复需编辑被审查规格，且状态同步步骤会统一为 `done`；②「新增 epic-5-context.md 超出 Implementation Notes 范围枚举」——该文件由本规格 `context:` frontmatter 显式引用、为规格可加载所必需，属措辞遗漏。零 patch / defer / decision-needed，故事推进至 `done`。
+
 ## Design Notes
 
 - 并发守卫放在 `dashboard` 视图而不改已冻结的 `listings` 模型：用 `transaction.atomic()` 包裹 `select_for_update()` 查询与状态复检，重复 POST 因状态已变而 404，既闭合 2.2/2.3 的遗留项，又不改变其它故事共用的模型契约。
