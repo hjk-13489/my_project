@@ -16,6 +16,9 @@
                     <a class="nav-link" href="{% url 'profile' %}">个人中心</a>
                     <a class="nav-link" href="{% url 'my_orders' %}">我的订单</a>
                     <a class="nav-link" href="{% url 'publish' %}">发布商品</a>
+                    {% if user.role == 'admin' %}
+                        <a class="nav-link" href="{% url 'dashboard_pending' %}">管理后台</a>
+                    {% endif %}
                     <span class="navbar-text me-2">{{ user.username }}</span>
                     {% if user.is_verified %}
                         <span class="navbar-text me-3"><span class="badge bg-success">✓ 已认证</span></span>

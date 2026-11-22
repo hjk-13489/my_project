@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 16:56
-last_updated: 11-19-2026 12:16
+last_updated: 11-22-2026 17:44
 project: my_project
 project_key: NOKEY
 tracking_system: file-system
@@ -73,8 +73,8 @@ development_status:
   4-8-退款请求: done
   epic-4-retrospective: optional
 
-  epic-5: backlog
-  5-1-待审核区-通过-驳回: backlog
+  epic-5: in-progress
+  5-1-待审核区-通过-驳回: review
   5-2-下架违规商品: backlog
   5-3-纠纷裁决: backlog
   5-4-用户管理-认证核实-封禁: backlog

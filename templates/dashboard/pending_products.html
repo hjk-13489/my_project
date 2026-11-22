@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}待审核区 - 校园二手书交易平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">待审核区</h2>
+    </div>
+</div>
+
+{% if result == 'approved' %}
+    <div class="alert alert-success" role="alert">审核通过成功，商品已上架。</div>
+{% elif result == 'rejected' %}
+    <div class="alert alert-success" role="alert">驳回成功，驳回理由已通知卖家。</div>
+{% endif %}
+
+{% if products_empty %}
+    <div class="alert alert-info" role="alert">暂无待审核商品。</div>
+{% else %}
+    {% for product in products %}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>{{ product.title }}</strong>
+                <span class="text-muted">提交时间：{{ product.created_at|date:'Y-m-d H:i' }}</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-5">
+                        {% with images=product.images.all %}
+                            {% if images %}
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for image in images %}
+                                        <img src="{{ image.image.url }}" class="img-thumbnail" style="height: 110px;" alt="{{ product.title }}">
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="d-flex align-items-center justify-content-center bg-light text-muted rounded" style="height: 110px;">暂无图片</div>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                    <div class="col-md-7">
+                        <dl class="row mb-2">
+                            <dt class="col-sm-3">商品描述</dt>
+                            <dd class="col-sm-9">{{ product.description }}</dd>
+
+                            <dt class="col-sm-3">价格</dt>
+                            <dd class="col-sm-9 fs-5 text-danger fw-bold">¥{{ product.price }}</dd>
+
+                            <dt class="col-sm-3">成色</dt>
+                            <dd class="col-sm-9">{{ product.get_condition_display }}</dd>
+
+                            <dt class="col-sm-3">分类</dt>
+                            <dd class="col-sm-9">{{ product.get_category_display }}</dd>
+
+                            <dt class="col-sm-3">卖家</dt>
+                            <dd class="col-sm-9">{{ product.owner.username }}（学号：{{ product.owner.student_id }}）</dd>
+                        </dl>
+
+                        <div class="d-flex flex-wrap gap-3 align-items-start">
+                            <form method="post" action="{% url 'dashboard_product_approve' product.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success">通过</button>
+                            </form>
+
+                            <form method="post" action="{% url 'dashboard_product_reject' product.pk %}">
+                                {% csrf_token %}
+                                <div>
+                                    <label class="form-label" for="reason-{{ product.pk }}">驳回理由</label>
+                                    {% if error_product_pk == product.pk %}
+                                        <textarea class="form-control is-invalid" id="reason-{{ product.pk }}" name="reason" rows="3" placeholder="请填写驳回理由">{{ reject_form.reason.value|default:'' }}</textarea>
+                                        {% for error in reject_form.reason.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <textarea class="form-control" id="reason-{{ product.pk }}" name="reason" rows="3" placeholder="请填写驳回理由"></textarea>
+                                    {% endif %}
+                                </div>
+                                <button type="submit" class="btn btn-outline-danger mt-2">驳回</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+{% endif %}
+{% endblock %}
