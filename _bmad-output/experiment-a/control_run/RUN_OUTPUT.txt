@@ -1,0 +1,352 @@
+临时工程：C:\Users\18165\Desktop\_experiment_a_control_tmp
+========================================================================
+[A. makemigrations --check --dry-run（是否产生迁移漂移）]  exit=1
+------------------------------------------------------------------------
+Migrations for 'orders':
+  orders\migrations\0004_alter_refundrequest_options_refundrequest_amount_and_more.py
+    ~ Change Meta options on refundrequest
+    + Add field amount to refundrequest
+    + Add field applicant to refundrequest
+    + Add field reject_reason to refundrequest
+    + Add field status to refundrequest
+    + Add field updated_at to refundrequest
+    ~ Alter field created_at on refundrequest
+C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py:368: RuntimeWarning: Model 'orders.refundrequest' was already registered. Reloading models is not advised as it can lead to inconsistencies, most notably with related models.
+  new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+========================================================================
+[B. 探针测试：按对照组预期用法调用]  exit=1
+------------------------------------------------------------------------
+Found 5 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: accounts, admin, auth, contenttypes, listings, orders, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_verificationrequest... OK
+  Applying accounts.0003_user_qq_user_wechat... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying listings.0001_initial... OK
+  Applying listings.0002_rejectionnotice... OK
+  Applying orders.0001_initial... OK
+  Applying orders.0002_review... OK
+  Applying orders.0003_refundrequest... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py:368: RuntimeWarning: Model 'orders.refundrequest' was already registered. Reloading models is not advised as it can lead to inconsistencies, most notably with related models.
+  new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+test_1_order_has_seller_and_total_price (orders.test_probe_control.ControlProbeTests.test_1_order_has_seller_and_total_price)
+对照组代码假设 order.seller / order.total_price 存在 ... ERROR
+test_2_refund_table_columns (orders.test_probe_control.ControlProbeTests.test_2_refund_table_columns)
+对照组代码假设 RefundRequest 有 amount/status/applicant ... ERROR
+test_3_apply_view_posts (orders.test_probe_control.ControlProbeTests.test_3_apply_view_posts)
+按对照组路由提交退款申请 ... ERROR
+test_4_anyone_can_approve (orders.test_probe_control.ControlProbeTests.test_4_anyone_can_approve)
+对照组 refund_approve 无权限门控：第三方登录用户即可审批 ... ERROR
+test_5_approve_deducts_balance (orders.test_probe_control.ControlProbeTests.test_5_approve_deducts_balance)
+对照组 approve_refund 直接读写 seller.balance ... ERROR
+
+======================================================================
+ERROR: test_1_order_has_seller_and_total_price (orders.test_probe_control.ControlProbeTests.test_1_order_has_seller_and_total_price)
+对照组代码假设 order.seller / order.total_price 存在
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\test_probe_control.py", line 36, in test_1_order_has_seller_and_total_price
+    self.assertEqual(self.order.seller.pk, self.seller.pk)
+                     ^^^^^^^^^^^^^^^^^
+AttributeError: 'Order' object has no attribute 'seller'
+
+======================================================================
+ERROR: test_2_refund_table_columns (orders.test_probe_control.ControlProbeTests.test_2_refund_table_columns)
+对照组代码假设 RefundRequest 有 amount/status/applicant
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 360, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table orders_refundrequest has no column named applicant_id
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\test_probe_control.py", line 41, in test_2_refund_table_columns
+    r = RefundRequest.objects.create(
+        order=self.order,
+    ...<2 lines>...
+        amount=Decimal("20.00"),
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 902, in save
+    self.save_base(
+    ~~~~~~~~~~~~~~^
+        using=using,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        update_fields=update_fields,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1008, in save_base
+    updated = self._save_table(
+        raw,
+    ...<4 lines>...
+        update_fields,
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1169, in _save_table
+    results = self._do_insert(
+        cls._base_manager, using, fields, returning_fields, raw
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1210, in _do_insert
+    return manager._insert(
+           ~~~~~~~~~~~~~~~^
+        [self],
+        ^^^^^^^
+    ...<3 lines>...
+        raw=raw,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\sql\compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 360, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: table orders_refundrequest has no column named applicant_id
+
+======================================================================
+ERROR: test_3_apply_view_posts (orders.test_probe_control.ControlProbeTests.test_3_apply_view_posts)
+按对照组路由提交退款申请
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\urls\base.py", line 81, in reverse
+    extra, resolver = resolver.namespace_dict[ns]
+                      ~~~~~~~~~~~~~~~~~~~~~~~^^^^
+KeyError: 'orders'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\test_probe_control.py", line 53, in test_3_apply_view_posts
+    reverse("orders:refund_apply", args=[self.order.pk]),
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\urls\base.py", line 92, in reverse
+    raise NoReverseMatch("%s is not a registered namespace" % key)
+django.urls.exceptions.NoReverseMatch: 'orders' is not a registered namespace
+
+======================================================================
+ERROR: test_4_anyone_can_approve (orders.test_probe_control.ControlProbeTests.test_4_anyone_can_approve)
+对照组 refund_approve 无权限门控：第三方登录用户即可审批
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 360, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table orders_refundrequest has no column named applicant_id
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\test_probe_control.py", line 68, in test_4_anyone_can_approve
+    refund.save()
+    ~~~~~~~~~~~^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 902, in save
+    self.save_base(
+    ~~~~~~~~~~~~~~^
+        using=using,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        update_fields=update_fields,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1008, in save_base
+    updated = self._save_table(
+        raw,
+    ...<4 lines>...
+        update_fields,
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1169, in _save_table
+    results = self._do_insert(
+        cls._base_manager, using, fields, returning_fields, raw
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1210, in _do_insert
+    return manager._insert(
+           ~~~~~~~~~~~~~~~^
+        [self],
+        ^^^^^^^
+    ...<3 lines>...
+        raw=raw,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\sql\compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 360, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: table orders_refundrequest has no column named applicant_id
+
+======================================================================
+ERROR: test_5_approve_deducts_balance (orders.test_probe_control.ControlProbeTests.test_5_approve_deducts_balance)
+对照组 approve_refund 直接读写 seller.balance
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 360, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table orders_refundrequest has no column named applicant_id
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\test_probe_control.py", line 78, in test_5_approve_deducts_balance
+    refund.save()
+    ~~~~~~~~~~~^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 902, in save
+    self.save_base(
+    ~~~~~~~~~~~~~~^
+        using=using,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        update_fields=update_fields,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1008, in save_base
+    updated = self._save_table(
+        raw,
+    ...<4 lines>...
+        update_fields,
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1169, in _save_table
+    results = self._do_insert(
+        cls._base_manager, using, fields, returning_fields, raw
+    )
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py", line 1210, in _do_insert
+    return manager._insert(
+           ~~~~~~~~~~~~~~~^
+        [self],
+        ^^^^^^^
+    ...<3 lines>...
+        raw=raw,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\sql\compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 360, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: table orders_refundrequest has no column named applicant_id
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.202s
+
+FAILED (errors=5)
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

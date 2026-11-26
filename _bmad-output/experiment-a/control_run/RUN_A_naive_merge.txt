@@ -1,0 +1,225 @@
+临时工程：C:\Users\18165\Desktop\_experiment_a_control_tmp
+========================================================================
+[1. manage.py check]  exit=0
+------------------------------------------------------------------------
+System check identified no issues (0 silenced).
+C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py:368: RuntimeWarning: Model 'orders.refundrequest' was already registered. Reloading models is not advised as it can lead to inconsistencies, most notably with related models.
+  new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+========================================================================
+[2. makemigrations --dry-run]  exit=0
+------------------------------------------------------------------------
+Migrations for 'orders':
+  orders\migrations\0004_alter_refundrequest_options_refundrequest_amount_and_more.py
+    ~ Change Meta options on refundrequest
+    + Add field amount to refundrequest
+    + Add field applicant to refundrequest
+    + Add field reject_reason to refundrequest
+    + Add field status to refundrequest
+    + Add field updated_at to refundrequest
+    ~ Alter field created_at on refundrequest
+C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py:368: RuntimeWarning: Model 'orders.refundrequest' was already registered. Reloading models is not advised as it can lead to inconsistencies, most notably with related models.
+  new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+========================================================================
+[3. orders 测试]  exit=1
+------------------------------------------------------------------------
+Found 114 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: accounts, admin, auth, contenttypes, listings, orders, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_verificationrequest... OK
+  Applying accounts.0003_user_qq_user_wechat... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying listings.0001_initial... OK
+  Applying listings.0002_rejectionnotice... OK
+  Applying orders.0001_initial... OK
+  Applying orders.0002_review... OK
+  Applying orders.0003_refundrequest... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\base.py:368: RuntimeWarning: Model 'orders.refundrequest' was already registered. Reloading models is not advised as it can lead to inconsistencies, most notably with related models.
+  new_class._meta.apps.register_model(new_class._meta.app_label, new_class)
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+setUpClass (orders.tests.OrderConfirmReceiptViewTests) ... ERROR
+setUpClass (orders.tests.OrderContactViewTests) ... ERROR
+setUpClass (orders.tests.OrderCreateViewTests) ... ERROR
+setUpClass (orders.tests.OrderListViewTests) ... ERROR
+setUpClass (orders.tests.OrderPayViewTests) ... ERROR
+setUpClass (orders.tests.OrderRefundViewTests) ... ERROR
+setUpClass (orders.tests.OrderReviewTests) ... ERROR
+setUpClass (orders.tests.OrderStateMachineTests) ... ERROR
+test_apply_refund_creates_record (orders.tests.RefundFlowTests.test_apply_refund_creates_record) ... ERROR
+test_approve_refund_returns_money (orders.tests.RefundFlowTests.test_approve_refund_returns_money) ... ERROR
+setUpClass (orders.tests.RefundRequestModelTests) ... ERROR
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderConfirmReceiptViewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 709, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderContactViewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 929, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderCreateViewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 234, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderListViewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 1136, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderPayViewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 467, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderRefundViewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 1706, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderReviewTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 1402, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.OrderStateMachineTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 25, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: test_apply_refund_creates_record (orders.tests.RefundFlowTests.test_apply_refund_creates_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 1955, in setUp
+    self.buyer = User.objects.create_user(username="buyer01", password="pass1234")
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: test_approve_refund_returns_money (orders.tests.RefundFlowTests.test_approve_refund_returns_money)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 1955, in setUp
+    self.buyer = User.objects.create_user(username="buyer01", password="pass1234")
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+======================================================================
+ERROR: setUpClass (orders.tests.RefundRequestModelTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\18165\Desktop\_experiment_a_control_tmp\orders\tests.py", line 1668, in setUpTestData
+    cls.seller = User.objects.create_user(
+                 ^^^^^^^^^^^^
+  File "C:\Users\18165\Desktop\my_project\.venv\Lib\site-packages\django\db\models\manager.py", line 196, in __get__
+    raise AttributeError(
+    ...<5 lines>...
+    )
+AttributeError: Manager isn't available; 'auth.User' has been swapped for 'accounts.User'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.011s
+
+FAILED (errors=11)
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+========================================================================
+退出码汇总（0=通过）： [0, 0, 1]

@@ -81,3 +81,30 @@
 - source_spec: `C:/Users/18165/Desktop/my_project/_bmad-output/implementation-artifacts/spec-4-5-订单列表.md`
   summary: 既有测试 `test_pre_order_pages_never_show_contact` 的概率性 CSRF 抖动 — 该用例用 `assertNotContains(response, 'QQ')` 检查下单前页面不暴露卖家联系方式，偶被 Django CSRF token 中的随机字母 "QQ" 子串误命中导致全量测试随机失败。
   evidence: pre-existing，baseline `80f393f` 中已存在（4.3 引入，现 `orders/tests.py:853`），非本故事引入，本故事未改动该用例；重跑与隔离运行均通过。修复需把断言改为针对页面语义节点（而非裸字符串），属既有测试的独立问题，超出 4.5 边界，故 deferred。
+
+## Deferred from: Epic 3 / Epic 5 剩余故事（2026-11-26，人类决策：本轮不实现）
+
+> 决策口径：现有链路（发布 → 审核 → 上架 → 下单 → 模拟支付 → 确认收货 → 互评）已可完整演示，
+> 本轮不再追加功能，剩余故事统一登记在此，作为「已知缺口 + 开工前置条件」的记录。
+> `sprint-status.yaml` 中对应条目的状态保持 `backlog`，未标记 done。
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md`（Epic 5 / Story 5.2 下架违规商品）
+  summary: 管理员下架已上架违规商品（FR-26）未实现 — `Product.STATUS_CHOICES` 已有 `offline`，但 `ALLOWED_TRANSITIONS['approved'] = ()` 仍是 2.2 冻结的转移表，`Product.approve()/reject()` 之外无任何方法可把 `approved` 推向 `offline`；`dashboard` 无下架入口。
+  evidence: 2.2 明确把 `approved → offline` 留给 5.2（`listings/models.py:37-44` 注释）。开工需同时改转移表、补「非法流转」回归测试（否则 D-036「不提前固化规则」的边界失效）。下架通知可复用 `RejectionNotice`（模型 docstring 已预留该用途，`reason` 写「违规已下架」），无需新增实体。
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md`（Epic 5 / Story 5.3 纠纷裁决）
+  summary: 退款申请提交后订单停在 `dispute`，无任何裁决入口（FR-27）— `Order.resolve_refund(agree)` 已实现并测过（含非布尔入参拒收），缺的是管理员列表页与同意/不同意按钮。
+  evidence: 这是当前唯一「有出口状态但没有出口页面」的断点：买家点「申请退款」→ `paid → dispute`，此后买家、卖家、管理员均无页面可推进。开工只需 `dashboard` 一个列表 + 两个 POST 视图（复用 `resolve_refund()`），**不需要改模型或迁移**。附带缺口：「裁决结果通知用户」没有载体——项目不使用 Django messages，`RejectionNotice.product` 为必填外键，订单纠纷套不进去；建议在订单详情页直接展示裁决结果，或新增通用 `Notice` 实体（会动迁移），需人类拍板。
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md`（Epic 5 / Story 5.4 用户管理）
+  summary: 业务后台无用户列表、无认证核实、无封禁（FR-28）— 认证目前只能在 `/admin/` 的「认证申请」用 action「通过认证（同步标记用户已认证）」完成，或直接改 `User.is_verified`（两处会不一致）。
+  evidence: `dashboard/permissions.py` 的 `admin_required` 与 5.1 的待审核区已具备可照抄的门控与事务写法；封禁需落在 `is_active=False`，并补「被封禁用户登录/发布被拒」的测试（Django 默认 `ModelBackend` 已拒绝 `is_active=False` 登录，发布路径需确认门控）。
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md`（Epic 5 / Story 5.5 数据看板）
+  summary: 管理员数据看板（FR-29）未实现 — 用户数、发布数、成交数、纠纷数四个指标均未提供页面。
+  evidence: 一次性 `count()`/`filter().count()` 聚合即可，无模型改动；是本轮剩余工作中成本最低、演示收益最高的一项，若时间允许应优先补。
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md`（Epic 3 / Story 3.1~3.4 站内聊天）
+  summary: `chat` 仍为空脚手架（`models.py`/`views.py`/`urls.py` 仅有 Django 模板注释），FR-13~FR-16 全部未实现；`config/urls.py` 也未 include `chat.urls`。
+  evidence: PRD 与 architecture 均已定「纯文字 + 约 5 秒 HTTP 轮询、不引入 WebSocket/ASGI」，范围清晰但工作量是剩余项中最大的一块（会话、消息、轮询、未读四个故事 + 迁移 + 模板 + 测试）。若验收 rubric 不查 FR-13~16，建议不做，避免为演示引入半成品的实时链路。
+

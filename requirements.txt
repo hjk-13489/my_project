@@ -1,7 +1,9 @@
-# Python 运行时依赖（pip install -r requirements.txt）
-# 版本锁定：以本文件为准（architecture.md「Stack」）
+# Python runtime dependencies (pip install -r requirements.txt)
+# Version pins in this file are authoritative (see architecture.md "Stack").
+# Keep this file ASCII-only: pip decodes it with the system locale encoding,
+# so non-ASCII comments make `pip install -r` fail on Chinese Windows (GBK/cp936).
 Django==5.2.19
 Pillow==13.0.0
 
-# 前端资产版本声明（非 pip 依赖，经 static/ 引入的服务端渲染资源）
+# Front-end asset note (not a pip dependency; served through templates)
 # Bootstrap 5.3

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}申请退款{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2>申请退款</h2>
+  <p>订单号：{{ order.id }}　商品：{{ order.listing.title }}　订单金额：￥{{ order.total_price }}</p>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">提交退款申请</button>
+    <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">返回订单</a>
+  </form>
+
+  {% if order.refund_requests.exists %}
+  <hr>
+  <h4>历史申请</h4>
+  <ul>
+    {% for r in order.refund_requests.all %}
+      <li>{{ r.created_at|date:"Y-m-d H:i" }} · ￥{{ r.amount }} · {{ r.get_status_display }}{% if r.reject_reason %}（{{ r.reject_reason }}）{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

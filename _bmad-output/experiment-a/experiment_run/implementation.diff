@@ -1,0 +1,708 @@
+diff --git a/config/urls.py b/config/urls.py
+index 95ad4b9..d8c8eed 100644
+--- a/config/urls.py
++++ b/config/urls.py
+@@ -32,6 +32,7 @@ urlpatterns = [
+     path("", include("accounts.urls")),
+     # 追加项不排在既有 path("", ...) 之前，避免抢占既有路由。
+     path("listings/", include("listings.urls")),
++    path("orders/", include("orders.urls")),
+ ]
+ 
+ # 开发期媒体服务（闭合 deferred-work.md 中登记的待办）。
+diff --git a/listings/tests.py b/listings/tests.py
+index aee8a9d..ded664c 100644
+--- a/listings/tests.py
++++ b/listings/tests.py
+@@ -2944,10 +2944,11 @@ class ProductDetailViewTests(TestCase):
+         self.assertEqual(resp.status_code, 200)
+         self.assertContains(resp, '联系卖家')
+         self.assertContains(resp, '立即购买')
+-        self.assertContains(resp, 'href="#"', count=2)
++        # 4.1 落地后「立即购买」已指向真实下单路由，只有「联系卖家」仍是占位。
++        self.assertContains(resp, 'href="#"', count=1)
++        self.assertContains(resp, reverse('order_create', args=[product.pk]))
+         self.assertNotContains(resp, '登录后')
+         self.assertNotContains(resp, '/chat')
+-        self.assertNotContains(resp, '/orders')
+         self.assertNotContains(resp, '/dashboard')
+         self.assertNotContains(resp, 'NoReverseMatch')
+ 
+@@ -3050,7 +3051,11 @@ class ProductDetailViewTests(TestCase):
+                     self.assertContains(resp, '登录后联系卖家')
+                     self.assertNotContains(resp, 'href="#"')
+                 else:
+-                    self.assertContains(resp, 'href="#"', count=2)
++                    # 4.1 后「立即购买」是真实链接，「联系卖家」仍为占位。
++                    self.assertContains(resp, 'href="#"', count=1)
++                    self.assertContains(
++                        resp, reverse('order_create', args=[product.pk])
++                    )
+                     self.assertNotContains(resp, '登录后')
+ 
+     # ---------- 只读：POST/PUT/PATCH/DELETE 405、HEAD 200、无任何写入 ----------
+@@ -3167,7 +3172,9 @@ class ProductDetailViewTests(TestCase):
+         self.client.force_login(self.owner)
+         resp = self._get(product.pk)
+         self.assertEqual(resp.status_code, 200)
+-        for dead in ('/chat', '/orders', '/dashboard'):
++        # 4.1 已交付下单路由，/orders 不再是死链；/chat、/dashboard 仍属后续史诗。
++        self.assertContains(resp, reverse('order_create', args=[product.pk]))
++        for dead in ('/chat', '/dashboard'):
+             self.assertNotContains(resp, dead)
+ 
+     # ---------- 门控唯一性：visible() 是全仓唯一 approved 门控 ----------
+diff --git a/orders/forms.py b/orders/forms.py
+index e69de29..7fdcdd2 100644
+--- a/orders/forms.py
++++ b/orders/forms.py
+@@ -0,0 +1,15 @@
++from django import forms
++
++
++class OrderForm(forms.Form):
++    """下单确认表单：只承载可选留言，价格等成交信息一律由视图从服务端取。"""
++
++    message = forms.CharField(
++        label='留言',
++        required=False,
++        widget=forms.Textarea(attrs={
++            'class': 'form-control',
++            'rows': 3,
++            'placeholder': '可选，例如：希望周末在图书馆门口当面交易',
++        }),
++    )
+diff --git a/orders/tests.py b/orders/tests.py
+index 11dcbd8..3298eb8 100644
+--- a/orders/tests.py
++++ b/orders/tests.py
+@@ -2,6 +2,7 @@ from decimal import Decimal
+ from unittest import mock
+ 
+ from django.test import TestCase
++from django.urls import reverse
+ 
+ from accounts.models import User
+ from listings.models import Product
+@@ -215,3 +216,346 @@ class OrderStateMachineTests(TestCase):
+ 
+         order.refresh_from_db()
+         self.assertEqual(order.price, Decimal('30.00'))
++
++
++class OrderCreateViewTests(TestCase):
++    """Story 4.1：下单确认页与创建订单（仅登录买家、仅已上架商品、服务端价格快照）。"""
++
++    @classmethod
++    def setUpTestData(cls):
++        cls.seller = User.objects.create_user(
++            student_id='2024101', username='卖家甲', password='test123456'
++        )
++        cls.buyer = User.objects.create_user(
++            student_id='2024102', username='买家乙', password='test123456'
++        )
++        cls.other = User.objects.create_user(
++            student_id='2024103', username='路人丙', password='test123456'
++        )
++        cls.product = Product.objects.create(
++            owner=cls.seller,
++            title='高等数学教材',
++            description='笔记齐全',
++            price=Decimal('30.00'),
++            condition='良好',
++            category='教材',
++            status='approved',
++        )
++
++    def setUp(self):
++        self.url = reverse('order_create', args=[self.product.pk])
++
++    def _login(self, user=None):
++        self.client.force_login(user or self.buyer)
++
++    def test_unauthenticated_get_redirects_to_login_with_next(self):
++        response = self.client.get(self.url)
++        self.assertRedirects(
++            response,
++            f'/login/?next={self.url}',
++            fetch_redirect_response=False,
++        )
++        self.assertEqual(Order.objects.count(), 0)
++
++    def test_unauthenticated_post_redirects_to_login_and_creates_nothing(self):
++        response = self.client.post(self.url, {'message': '想买'})
++        self.assertRedirects(
++            response,
++            f'/login/?next={self.url}',
++            fetch_redirect_response=False,
++        )
++        self.assertEqual(Order.objects.count(), 0)
++
++    def test_get_shows_product_and_server_price_without_creating_order(self):
++        self._login()
++        response = self.client.get(self.url)
++        self.assertEqual(response.status_code, 200)
++        self.assertContains(response, '高等数学教材')
++        self.assertContains(response, '¥30.00')
++        self.assertContains(response, '确认下单')
++        self.assertEqual(Order.objects.count(), 0)
++
++    def test_head_allowed_and_creates_nothing(self):
++        self._login()
++        response = self.client.head(self.url)
++        self.assertEqual(response.status_code, 200)
++        self.assertEqual(Order.objects.count(), 0)
++
++    def test_non_approved_products_are_not_orderable(self):
++        for status in ('pending', 'rejected', 'offline'):
++            with self.subTest(status=status):
++                product = Product.objects.create(
++                    owner=self.seller,
++                    title=f'不可下单-{status}',
++                    description='测试',
++                    price=Decimal('10.00'),
++                    condition='良好',
++                    category='教材',
++                    status=status,
++                )
++                url = reverse('order_create', args=[product.pk])
++                self._login()
++                self.assertEqual(self.client.get(url).status_code, 404)
++                self.assertEqual(self.client.post(url, {'message': 'x'}).status_code, 404)
++        self.assertEqual(Order.objects.count(), 0)
++
++    def test_missing_product_returns_404(self):
++        self._login()
++        response = self.client.get(reverse('order_create', args=[999999]))
++        self.assertEqual(response.status_code, 404)
++
++    def test_post_creates_pending_payment_order_with_message(self):
++        self._login()
++        response = self.client.post(self.url, {'message': '周末图书馆见'})
++        order = Order.objects.get()
++        self.assertRedirects(
++            response,
++            reverse('order_detail', args=[order.pk]),
++            fetch_redirect_response=False,
++        )
++        self.assertEqual(order.buyer, self.buyer)
++        self.assertEqual(order.product, self.product)
++        self.assertEqual(order.price, Decimal('30.00'))
++        self.assertEqual(order.message, '周末图书馆见')
++        self.assertEqual(order.status, 'pending_payment')
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_message_is_optional(self):
++        self._login()
++        response = self.client.post(self.url, {'message': ''})
++        self.assertEqual(response.status_code, 302)
++        order = Order.objects.get()
++        self.assertEqual(order.message, '')
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_client_supplied_price_status_and_buyer_are_ignored(self):
++        """成交价、初始状态、买家只能由服务端决定，伪造请求参数一律不生效。"""
++        self._login()
++        self.client.post(self.url, {
++            'message': '',
++            'price': '0.01',
++            'status': 'paid',
++            'buyer': self.other.pk,
++        })
++        order = Order.objects.get()
++        self.assertEqual(order.price, Decimal('30.00'))
++        self.assertEqual(order.status, 'pending_payment')
++        self.assertEqual(order.buyer, self.buyer)
++
++    def test_unsafe_methods_return_405(self):
++        self._login()
++        for method in ('put', 'patch', 'delete'):
++            with self.subTest(method=method):
++                response = getattr(self.client, method)(self.url)
++                self.assertEqual(response.status_code, 405)
++        self.assertEqual(Order.objects.count(), 0)
++
++
++class OrderDetailViewTests(TestCase):
++    """Story 4.1：订单详情仅买家与卖家可见，按角色/状态决定操作入口。"""
++
++    @classmethod
++    def setUpTestData(cls):
++        cls.seller = User.objects.create_user(
++            student_id='2024201', username='卖家丁', password='test123456'
++        )
++        cls.buyer = User.objects.create_user(
++            student_id='2024202', username='买家戊', password='test123456'
++        )
++        cls.other = User.objects.create_user(
++            student_id='2024203', username='路人己', password='test123456'
++        )
++        cls.product = Product.objects.create(
++            owner=cls.seller,
++            title='大学物理教材',
++            description='八成新',
++            price=Decimal('45.50'),
++            condition='良好',
++            category='教材',
++            status='approved',
++        )
++        cls.order = Order.objects.create(
++            buyer=cls.buyer,
++            product=cls.product,
++            price=cls.product.price,
++            message='可否便宜一点',
++        )
++
++    def setUp(self):
++        self.url = reverse('order_detail', args=[self.order.pk])
++
++    def test_unauthenticated_redirects_to_login_with_next(self):
++        response = self.client.get(self.url)
++        self.assertRedirects(
++            response,
++            f'/login/?next={self.url}',
++            fetch_redirect_response=False,
++        )
++
++    def test_buyer_sees_pending_order_and_pay_entry(self):
++        self.client.force_login(self.buyer)
++        response = self.client.get(self.url)
++        self.assertEqual(response.status_code, 200)
++        self.assertContains(response, '待支付')
++        self.assertContains(response, '大学物理教材')
++        self.assertContains(response, '¥45.50')
++        self.assertContains(response, '可否便宜一点')
++        self.assertContains(response, '模拟支付')
++
++    def test_seller_can_view_order_but_has_no_pay_entry(self):
++        self.client.force_login(self.seller)
++        response = self.client.get(self.url)
++        self.assertEqual(response.status_code, 200)
++        self.assertContains(response, '待支付')
++        self.assertNotContains(response, '模拟支付')
++
++    def test_unrelated_user_gets_404(self):
++        self.client.force_login(self.other)
++        response = self.client.get(self.url)
++        self.assertEqual(response.status_code, 404)
++
++    def test_missing_order_gets_404(self):
++        self.client.force_login(self.buyer)
++        response = self.client.get(reverse('order_detail', args=[999999]))
++        self.assertEqual(response.status_code, 404)
++
++    def test_post_is_not_allowed(self):
++        self.client.force_login(self.buyer)
++        response = self.client.post(self.url, {})
++        self.assertEqual(response.status_code, 405)
++        self.order.refresh_from_db()
++        self.assertEqual(self.order.status, 'pending_payment')
++
++    def test_paid_order_hides_pay_entry(self):
++        self.order.pay()
++        self.client.force_login(self.buyer)
++        response = self.client.get(self.url)
++        self.assertEqual(response.status_code, 200)
++        self.assertContains(response, '已支付/待交付')
++        self.assertNotContains(response, '模拟支付')
++
++
++class OrderPayViewTests(TestCase):
++    """Story 4.2：模拟支付只能由买家对待支付订单执行，重复/非法支付显式拒绝。"""
++
++    @classmethod
++    def setUpTestData(cls):
++        cls.seller = User.objects.create_user(
++            student_id='2024301', username='卖家庚', password='test123456'
++        )
++        cls.buyer = User.objects.create_user(
++            student_id='2024302', username='买家辛', password='test123456'
++        )
++        cls.other = User.objects.create_user(
++            student_id='2024303', username='路人壬', password='test123456'
++        )
++        cls.product = Product.objects.create(
++            owner=cls.seller,
++            title='数据结构教材',
++            description='无笔记',
++            price=Decimal('25.00'),
++            condition='中等',
++            category='教材',
++            status='approved',
++        )
++
++    def _make_order(self, buyer=None, status='pending_payment'):
++        order = Order.objects.create(
++            buyer=buyer or self.buyer,
++            product=self.product,
++            price=self.product.price,
++            status=status,
++        )
++        return order
++
++    def test_unauthenticated_post_redirects_to_login_and_keeps_status(self):
++        order = self._make_order()
++        url = reverse('order_pay', args=[order.pk])
++        response = self.client.post(url)
++        self.assertRedirects(
++            response,
++            f'/login/?next={url}',
++            fetch_redirect_response=False,
++        )
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_buyer_pays_pending_order(self):
++        order = self._make_order()
++        self.client.force_login(self.buyer)
++        response = self.client.post(reverse('order_pay', args=[order.pk]))
++        self.assertRedirects(
++            response,
++            reverse('order_detail', args=[order.pk]),
++            fetch_redirect_response=False,
++        )
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'paid')
++
++        page = self.client.get(reverse('order_detail', args=[order.pk]))
++        self.assertContains(page, '模拟支付成功')
++        self.assertContains(page, '已支付/待交付')
++
++    def test_get_is_not_allowed(self):
++        order = self._make_order()
++        self.client.force_login(self.buyer)
++        response = self.client.get(reverse('order_pay', args=[order.pk]))
++        self.assertEqual(response.status_code, 405)
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_seller_cannot_pay(self):
++        order = self._make_order()
++        self.client.force_login(self.seller)
++        response = self.client.post(reverse('order_pay', args=[order.pk]))
++        self.assertEqual(response.status_code, 404)
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_other_user_cannot_pay(self):
++        order = self._make_order()
++        self.client.force_login(self.other)
++        response = self.client.post(reverse('order_pay', args=[order.pk]))
++        self.assertEqual(response.status_code, 404)
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_buyer_cannot_pay_someone_elses_order(self):
++        order = self._make_order(buyer=self.other)
++        self.client.force_login(self.buyer)
++        response = self.client.post(reverse('order_pay', args=[order.pk]))
++        self.assertEqual(response.status_code, 404)
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'pending_payment')
++
++    def test_repeat_payment_is_rejected_with_visible_message(self):
++        order = self._make_order()
++        self.client.force_login(self.buyer)
++        url = reverse('order_pay', args=[order.pk])
++        self.client.post(url)
++        response = self.client.post(url, follow=True)
++
++        self.assertContains(response, '支付失败')
++        self.assertContains(response, '已支付/待交付')
++        order.refresh_from_db()
++        self.assertEqual(order.status, 'paid')
++        self.assertEqual(Order.objects.count(), 1)
++
++    def test_paying_non_pending_order_is_rejected(self):
++        for status in ('dispute', 'completed', 'refunded'):
++            with self.subTest(status=status):
++                order = self._make_order(status=status)
++                self.client.force_login(self.buyer)
++                response = self.client.post(
++                    reverse('order_pay', args=[order.pk]), follow=True
++                )
++                self.assertContains(response, '支付失败')
++                order.refresh_from_db()
++                self.assertEqual(order.status, status)
++
++    def test_missing_order_returns_404(self):
++        self.client.force_login(self.buyer)
++        response = self.client.post(reverse('order_pay', args=[999999]))
++        self.assertEqual(response.status_code, 404)
++
+diff --git a/orders/urls.py b/orders/urls.py
+index e69de29..4144956 100644
+--- a/orders/urls.py
++++ b/orders/urls.py
+@@ -0,0 +1,9 @@
++from django.urls import path
++
++from . import views
++
++urlpatterns = [
++    path('create/<int:product_pk>/', views.order_create_view, name='order_create'),
++    path('<int:pk>/pay/', views.order_pay_view, name='order_pay'),
++    path('<int:pk>/', views.order_detail_view, name='order_detail'),
++]
+diff --git a/orders/views.py b/orders/views.py
+index 91ea44a..5eef059 100644
+--- a/orders/views.py
++++ b/orders/views.py
+@@ -1,3 +1,101 @@
+-from django.shortcuts import render
++from django.contrib import messages
++from django.contrib.auth.decorators import login_required
++from django.db import transaction
++from django.db.models import Q
++from django.shortcuts import get_object_or_404, redirect, render
++from django.views.decorators.http import require_http_methods, require_POST, require_safe
+ 
+-# Create your views here.
++from listings.models import Product
++
++from .forms import OrderForm
++from .models import InvalidTransition, Order
++
++
++def _get_order_for_participant(user, pk):
++    """买家或该商品卖家才能读取订单；其他用户与不存在一律 404，不泄露订单存在性。"""
++    return get_object_or_404(
++        Order.objects.select_related('product', 'product__owner', 'buyer').filter(
++            Q(buyer=user) | Q(product__owner=user)
++        ),
++        pk=pk,
++    )
++
++
++# @login_required 外层：未登录优先 302 到登录页（带 next），与 listings 既有约定一致。
++# 内层显式放行 GET/HEAD/POST：GET 展示确认页，POST 创建订单，HEAD 不被误拒为 405。
++@login_required
++@require_http_methods(['GET', 'HEAD', 'POST'])
++def order_create_view(request, product_pk):
++    """订单确认页与创建：仅已上架商品可下单，成交价取服务端商品价格快照。"""
++
++    # 可见性唯一门控是 Product.objects.visible()：待审核/驳回/下架商品与不存在的 pk 均为 404。
++    product = get_object_or_404(
++        Product.objects.visible().select_related('owner'), pk=product_pk
++    )
++
++    if request.method == 'POST':
++        form = OrderForm(request.POST)
++        if form.is_valid():
++            # buyer / product / price / status 全部由服务端决定，请求中的同名字段一律忽略。
++            with transaction.atomic():
++                order = Order.objects.create(
++                    buyer=request.user,
++                    product=product,
++                    price=product.price,
++                    message=form.cleaned_data['message'],
++                )
++            return redirect('order_detail', pk=order.pk)
++    else:
++        form = OrderForm()
++
++    return render(request, 'orders/order_confirm.html', {
++        'product': product,
++        'form': form,
++    })
++
++
++# @login_required 外层：未登录 302 到登录页；@require_safe 仅放行 GET/HEAD，
++# 其余方法 405 且不产生写入。订单只读，状态变更一律走独立的 POST 端点。
++@login_required
++@require_safe
++def order_detail_view(request, pk):
++    """订单详情：仅买家与卖家可见，按角色与状态决定展示哪些操作。"""
++    order = _get_order_for_participant(request.user, pk)
++    is_buyer = order.buyer_id == request.user.pk
++    is_seller = order.product.owner_id == request.user.pk
++    return render(request, 'orders/order_detail.html', {
++        'order': order,
++        'is_buyer': is_buyer,
++        'is_seller': is_seller,
++        # 只有买家、且订单为待支付时才展示「模拟支付」入口。
++        'can_pay': is_buyer and order.status == 'pending_payment',
++    })
++
++
++# @login_required 外层：未登录 302 到登录页；@require_POST：支付是写操作，GET 等一律 405。
++@login_required
++@require_POST
++def order_pay_view(request, pk):
++    """模拟支付：仅买家可执行，单事务内 pending_payment → paid；非法/重复支付显式拒绝。"""
++
++    # 只有下单买家能支付；卖家与其他用户一律 404。
++    order = get_object_or_404(
++        Order.objects.select_related('product'), pk=pk, buyer=request.user
++    )
++
++    try:
++        # 状态机内部已按「库内状态 = 实例状态」条件更新；外层事务声明 AD-6 的原子边界。
++        with transaction.atomic():
++            order.pay()
++    except InvalidTransition:
++        # 重复支付或状态已被并发推进：不静默忽略，重新读取真实状态后回显拒绝原因。
++        order.refresh_from_db()
++        messages.error(
++            request,
++            f'支付失败：订单当前状态为「{order.get_status_display()}」，'
++            f'只有「待支付」的订单可以支付。',
++        )
++        return redirect('order_detail', pk=order.pk)
++
++    messages.success(request, '模拟支付成功，订单已进入「已支付/待交付」。')
++    return redirect('order_detail', pk=order.pk)
+diff --git a/templates/listings/product_detail.html b/templates/listings/product_detail.html
+index b7c427d..d11473b 100644
+--- a/templates/listings/product_detail.html
++++ b/templates/listings/product_detail.html
+@@ -35,7 +35,7 @@
+         <hr>
+         {% if user.is_authenticated %}
+             <a href="#" class="btn btn-primary me-2">联系卖家</a>
+-            <a href="#" class="btn btn-success">立即购买</a>
++            <a href="{% url 'order_create' product.pk %}" class="btn btn-success">立即购买</a>
+         {% else %}
+             <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-outline-primary me-2">登录后联系卖家</a>
+             <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-outline-success">登录后购买</a>
+diff --git a/templates/orders/order_confirm.html b/templates/orders/order_confirm.html
+new file mode 100644
+index 0000000..df86c97
+--- /dev/null
++++ b/templates/orders/order_confirm.html
+@@ -0,0 +1,46 @@
++{% extends 'base.html' %}
++
++{% block title %}确认订单 - 校园二手书交易平台{% endblock %}
++
++{% block content %}
++<div class="row justify-content-center">
++    <div class="col-md-8 col-lg-7">
++        <h2 class="mb-4">确认订单</h2>
++
++        <div class="card mb-4">
++            <div class="card-header">商品信息</div>
++            <div class="card-body">
++                <h5 class="card-title mb-3">{{ product.title }}</h5>
++                <p class="fs-4 text-danger fw-bold mb-3">¥{{ product.price }}</p>
++                <p class="mb-1">成色：{{ product.get_condition_display }}</p>
++                <p class="mb-1">分类：{{ product.category }}</p>
++                <p class="mb-1">卖家：{{ product.owner.username }}</p>
++                <p class="mb-0 text-muted">商品描述：{{ product.description }}</p>
++            </div>
++        </div>
++
++        <div class="card mb-4">
++            <div class="card-header">订单信息</div>
++            <div class="card-body">
++                <p class="mb-3">成交价格：<span class="fs-5 text-danger fw-bold">¥{{ product.price }}</span></p>
++                <form method="post" novalidate>
++                    {% csrf_token %}
++                    {% if form.non_field_errors %}
++                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
++                    {% endif %}
++                    <div class="mb-3">
++                        <label for="{{ form.message.id_for_label }}" class="form-label">{{ form.message.label }}</label>
++                        {{ form.message }}
++                        {% if form.message.errors %}
++                            <div class="text-danger small mt-1">{{ form.message.errors }}</div>
++                        {% endif %}
++                        <div class="form-text">留言可选，可留空。</div>
++                    </div>
++                    <button type="submit" class="btn btn-success">确认下单（待支付）</button>
++                    <a href="{% url 'product_detail' product.pk %}" class="btn btn-outline-secondary">返回商品详情</a>
++                </form>
++            </div>
++        </div>
++    </div>
++</div>
++{% endblock %}
+diff --git a/templates/orders/order_detail.html b/templates/orders/order_detail.html
+new file mode 100644
+index 0000000..4dd0447
+--- /dev/null
++++ b/templates/orders/order_detail.html
+@@ -0,0 +1,82 @@
++{% extends 'base.html' %}
++
++{% block title %}订单 #{{ order.pk }} - 校园二手书交易平台{% endblock %}
++
++{% block content %}
++<div class="row justify-content-center">
++    <div class="col-md-8 col-lg-7">
++        {% if messages %}
++            {% for message in messages %}
++                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %}" role="alert">
++                    {{ message }}
++                </div>
++            {% endfor %}
++        {% endif %}
++
++        <div class="d-flex justify-content-between align-items-center mb-4">
++            <h2 class="mb-0">订单 #{{ order.pk }}</h2>
++            <span class="badge fs-6
++                {% if order.status == 'pending_payment' %}bg-warning text-dark
++                {% elif order.status == 'paid' %}bg-primary
++                {% elif order.status == 'dispute' %}bg-danger
++                {% elif order.status == 'refunded' or order.status == 'refund_failed' %}bg-secondary
++                {% else %}bg-success{% endif %}">
++                {{ order.get_status_display }}
++            </span>
++        </div>
++
++        <div class="card mb-4">
++            <div class="card-header">订单信息</div>
++            <div class="card-body">
++                <dl class="row mb-0">
++                    <dt class="col-sm-3">商品</dt>
++                    <dd class="col-sm-9">{{ order.product.title }}</dd>
++
++                    <dt class="col-sm-3">成交价格</dt>
++                    <dd class="col-sm-9 text-danger fw-bold">¥{{ order.price }}</dd>
++
++                    <dt class="col-sm-3">买家</dt>
++                    <dd class="col-sm-9">{{ order.buyer.username }}</dd>
++
++                    <dt class="col-sm-3">卖家</dt>
++                    <dd class="col-sm-9">
++                        {{ order.product.owner.username }}
++                        {% if order.product.owner.is_verified %}
++                            <span class="badge bg-success">✓ 已认证</span>
++                        {% else %}
++                            <span class="badge bg-warning text-dark">待认证</span>
++                        {% endif %}
++                    </dd>
++
++                    <dt class="col-sm-3">留言</dt>
++                    <dd class="col-sm-9">{{ order.message|default:'无' }}</dd>
++
++                    <dt class="col-sm-3">下单时间</dt>
++                    <dd class="col-sm-9">{{ order.created_at|date:'Y-m-d H:i' }}</dd>
++                </dl>
++            </div>
++        </div>
++
++        {% if can_pay %}
++            <div class="card mb-4">
++                <div class="card-body">
++                    <p class="mb-3">订单当前为「待支付」，可执行模拟支付完成支付环节。</p>
++                    <form method="post" action="{% url 'order_pay' order.pk %}">
++                        {% csrf_token %}
++                        <button type="submit" class="btn btn-success">模拟支付</button>
++                    </form>
++                    <p class="form-text mb-0 mt-2">模拟支付不会产生真实扣款，仅推进订单状态。</p>
++                </div>
++            </div>
++        {% elif is_buyer and order.status == 'paid' %}
++            <div class="alert alert-success">支付已完成，订单进入「已支付/待交付」。</div>
++        {% elif is_seller %}
++            <div class="alert alert-info">这是你售出的订单，等待买家支付与当面交付。</div>
++        {% endif %}
++
++        <p class="text-center">
++            <a href="{% url 'product_list' %}">返回商品列表</a>
++        </p>
++    </div>
++</div>
++{% endblock %}

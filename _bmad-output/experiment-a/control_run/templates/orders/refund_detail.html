@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}退款详情{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h2>退款申请 #{{ refund.id }}</h2>
+  <p>订单：{{ refund.order.id }}　金额：￥{{ refund.amount }}</p>
+  <p>原因：{{ refund.reason }}</p>
+  <p>状态：{{ refund.get_status_display }}</p>
+
+  {% if refund.status == 'pending' %}
+  <form method="post" action="{% url 'orders:refund_approve' refund.id %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-success">同意退款</button>
+  </form>
+
+  <form method="post" action="{% url 'orders:refund_reject' refund.id %}">
+    {% csrf_token %}
+    <input type="text" name="reject_reason" placeholder="拒绝原因">
+    <button type="submit" class="btn btn-danger">拒绝退款</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
