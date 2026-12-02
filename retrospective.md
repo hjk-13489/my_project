@@ -25,9 +25,9 @@
 | 模板 | 17 个，**1261 行** | `templates/` |
 | 迁移 | 13 个，**632 行** | `*/migrations/0*.py` |
 | 测试 | 5 个文件，**6261 行 / 354 例**（accounts 62、listings 162、orders 112、dashboard 18） | `grep -c "def test_" */tests.py` |
-| 规划工件 | 3 份规划文档 + 1 份项目规约 + 22 份故事规格 + 4 份 Epic 上下文 | `_bmad-output/planning-artifacts/`、`implementation-artifacts/` |
+| 规划工件 | 5 份规划文档（brief / PRD / architecture / epics / stories）+ 1 份项目规约 + 22 份故事规格 + 4 份 Epic 上下文 | `_bmad-output/planning-artifacts/`、`implementation-artifacts/` |
 | 决策日志 | **44 条 / 486 行**，其中 33 条含明确否决 | `decision-log.md` |
-| 实验 A 证据 | 16 个文件（两组 PROMPT / 输出 / diff / 探针 / 审查表） | `_bmad-output/experiment-a/` |
+| 实验 A 证据 | 18 个文件（两组 PROMPT / 审计表 / 输出 / diff / 探针 / 复盘） | `_bmad-output/experiment-a/` |
 
 ### 2.2 过程数据（人机协作）
 
