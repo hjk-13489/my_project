@@ -202,6 +202,7 @@ my_project/
 | 文档 | 内容 |
 | --- | --- |
 | `decision-log.md` | 44 条人机决策记录（D-001~D-042），含 AI 建议、本人判断与事后验证 |
+| `retrospective.md` | 项目复盘：度量表、冲刺划分、NFR→测试映射、实验 A 摘要、实验 B 说明 |
 | `_bmad-output/planning-artifacts/prds/` | PRD：FR-1~FR-29、NFR-1~NFR-6 |
 | `_bmad-output/planning-artifacts/architecture/` | 架构文档：AD-1~AD-10 不变量、ERD、分层约定 |
 | `_bmad-output/implementation-artifacts/` | 22 份故事规格 + `sprint-status.yaml` + `deferred-work.md` |

@@ -28,15 +28,68 @@
 # - Developer typically creates the next story after the previous one is 'done' to incorporate learnings
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
+#
+# SPRINT NOTES (added 2026-12-02):
+# - 开发期本文件只按 Epic 组织，没有记录冲刺归属；下方 sprints 段是按提交时间事后补记的。
+# - 划分依据是 git log：Sprint 1 收尾于「完成2.8」「完成4.4」（11-13），Sprint 2 始于「完成4.1」（11-13）。
+# - 4.4 计入 Sprint 1 的理由：它是 4.1/4.2/4.6/4.7/4.8 的共同底座，前置落地方能避免 Sprint 2 二次改模型。
+# - 同日修正：Epic 1/2/4 的故事已全部 done，Epic 状态由 in-progress 更正为 done（原状态未随故事收尾同步）。
 generated: 11-05-2026 16:56
-last_updated: 11-22-2026 17:50
+last_updated: 12-02-2026 10:52
 project: my_project
 project_key: NOKEY
 tracking_system: file-system
 story_location:
   C:/Users/18165/Desktop/my_project/_bmad-output/implementation-artifacts
+
+sprints:
+  sprint-1:
+    dates: 11-06-2026 ~ 11-13-2026
+    goal: 账号与商品两条主线的核心史诗，外加订单状态机底座
+    milestone: M3 可运行 demo（发布→审核→浏览可用）
+    stories:
+      - 1-1-项目脚手架-django-分层单体初始化
+      - 1-2-用户注册
+      - 1-3-登录与登出
+      - 1-4-学号身份认证-用户提交
+      - 1-5-个人中心
+      - 2-1-发布商品-含图片上传
+      - 2-2-商品状态流转-待审核-上架-驳回
+      - 2-3-驳回通知与重新提交
+      - 2-4-查看我的发布
+      - 2-5-商品列表浏览-仅上架
+      - 2-6-关键词搜索
+      - 2-7-分类-价格-成色筛选
+      - 2-8-商品详情页
+      - 4-4-订单状态机
+    delivered: 14
+    carried_over: []
+  sprint-2:
+    dates: 11-13-2026 ~ 11-22-2026
+    goal: 交易闭环（下单→支付→交付→确认→评价→退款）与后台审核入口
+    milestone: M4 终期演示（交易全链路可跑）
+    stories:
+      - 4-1-下单创建订单
+      - 4-2-模拟支付
+      - 4-3-下单后展示联系方式
+      - 4-5-订单列表
+      - 4-6-确认收货
+      - 4-7-互评
+      - 4-8-退款请求
+      - 5-1-待审核区-通过-驳回
+    delivered: 8
+    carried_over:
+      - 3-1-买家发起聊天
+      - 3-2-卖家查看与回复
+      - 3-3-纯文字消息-轮询刷新
+      - 3-4-未读提示
+      - 5-2-下架违规商品
+      - 5-3-纠纷裁决
+      - 5-4-用户管理-认证核实-封禁
+      - 5-5-数据看板
+
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-项目脚手架-django-分层单体初始化: done
   1-2-用户注册: done
   1-3-登录与登出: done
@@ -44,7 +97,7 @@ development_status:
   1-5-个人中心: done
   epic-1-retrospective: optional
 
-  epic-2: in-progress
+  epic-2: done
   2-1-发布商品-含图片上传: done
   2-2-商品状态流转-待审核-上架-驳回: done
   2-3-驳回通知与重新提交: done
@@ -62,7 +115,7 @@ development_status:
   3-4-未读提示: backlog
   epic-3-retrospective: optional
 
-  epic-4: in-progress
+  epic-4: done
   4-1-下单创建订单: done
   4-2-模拟支付: done
   4-3-下单后展示联系方式: done
